@@ -35,19 +35,19 @@ public actor StorageClient {
 
         let sendableImage = SendableImage(uiImage: image)
 
-        let imageData = try await Task.detached(priority: .userInitiated) {
+        let processedResult = try await Task.detached(priority: .userInitiated) {
             try ImageProcessor.process(sendableImage.uiImage, options: options)
         }.value
 
         let storageMetadata = StorageMetadata()
-        storageMetadata.contentType = "image/jpeg"
+        storageMetadata.contentType = processedResult.contentType
         if let customMeta = metadata {
             storageMetadata.customMetadata = customMeta
         }
 
         let ref = storage.reference().child(path)
 
-        _ = try await ref.putDataAsync(imageData, metadata: storageMetadata)
+        _ = try await ref.putDataAsync(processedResult.data, metadata: storageMetadata)
 
         return ref.fullPath
     }

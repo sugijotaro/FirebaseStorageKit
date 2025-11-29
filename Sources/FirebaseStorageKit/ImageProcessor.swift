@@ -15,17 +15,26 @@ public struct ImageProcessOptions: Sendable {
         case scaleToFill(size: CGSize)
     }
 
-    public let resizeMode: ResizeMode
-    public let compressionQuality: CGFloat
-
-    public init(maxDimension: CGFloat = 1536, compressionQuality: CGFloat = 0.8) {
-        self.resizeMode = .aspectRatioPreserving(maxDimension: maxDimension)
-        self.compressionQuality = compressionQuality
+    public enum OutputFormat: Sendable {
+        case automatic
+        case jpeg
+        case png
     }
 
-    public init(resizeMode: ResizeMode, compressionQuality: CGFloat = 0.8) {
+    public let resizeMode: ResizeMode
+    public let compressionQuality: CGFloat
+    public let outputFormat: OutputFormat
+
+    public init(maxDimension: CGFloat = 1536, compressionQuality: CGFloat = 0.8, outputFormat: OutputFormat = .automatic) {
+        self.resizeMode = .aspectRatioPreserving(maxDimension: maxDimension)
+        self.compressionQuality = compressionQuality
+        self.outputFormat = outputFormat
+    }
+
+    public init(resizeMode: ResizeMode, compressionQuality: CGFloat = 0.8, outputFormat: OutputFormat = .automatic) {
         self.resizeMode = resizeMode
         self.compressionQuality = compressionQuality
+        self.outputFormat = outputFormat
     }
 }
 
@@ -34,7 +43,7 @@ public enum ImageProcessError: Error {
 }
 
 struct ImageProcessor: Sendable {
-    static func process(_ image: UIImage, options: ImageProcessOptions) throws -> Data {
+    static func process(_ image: UIImage, options: ImageProcessOptions) throws -> (data: Data, contentType: String) {
         let resizedImage: UIImage
 
         switch options.resizeMode {
@@ -46,11 +55,39 @@ struct ImageProcessor: Sendable {
             resizedImage = resizeToFill(image, targetSize: size)
         }
 
-        guard let data = resizedImage.jpegData(compressionQuality: options.compressionQuality) else {
+        var determinedFormat = options.outputFormat
+        if determinedFormat == .automatic {
+            determinedFormat = hasAlpha(image) ? .png : .jpeg
+        }
+
+        let data: Data?
+        let contentType: String
+        switch determinedFormat {
+        case .png:
+            data = resizedImage.pngData()
+            contentType = "image/png"
+        case .jpeg, .automatic:
+            data = resizedImage.jpegData(compressionQuality: options.compressionQuality)
+            contentType = "image/jpeg"
+        }
+
+        guard let data = data else {
             throw ImageProcessError.compressionFailed
         }
 
-        return data
+        return (data, contentType)
+    }
+
+    private static func hasAlpha(_ image: UIImage) -> Bool {
+        guard let cgImage = image.cgImage else {
+            return false
+        }
+
+        let alphaInfo = cgImage.alphaInfo
+        return alphaInfo == .premultipliedLast ||
+        alphaInfo == .premultipliedFirst ||
+        alphaInfo == .last ||
+        alphaInfo == .first
     }
 
     private static func resizeWithAspectRatio(_ image: UIImage, maxDimension: CGFloat) -> UIImage {
