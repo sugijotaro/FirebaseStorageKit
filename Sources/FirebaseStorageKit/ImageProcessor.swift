@@ -97,14 +97,20 @@ struct ImageProcessor: Sendable {
             height: image.size.height * scale
         )
 
-        let renderer = UIGraphicsImageRenderer(size: targetSize)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1.0
+
+        let renderer = UIGraphicsImageRenderer(size: targetSize, format: format)
         return renderer.image { _ in
             image.draw(in: CGRect(origin: .zero, size: targetSize))
         }
     }
 
     private static func resizeToFit(_ image: UIImage, targetSize: CGSize, backgroundColor: UIColor) -> UIImage {
-        let renderer = UIGraphicsImageRenderer(size: targetSize)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1.0
+
+        let renderer = UIGraphicsImageRenderer(size: targetSize, format: format)
         return renderer.image { context in
             backgroundColor.setFill()
             context.fill(CGRect(origin: .zero, size: targetSize))
@@ -115,7 +121,10 @@ struct ImageProcessor: Sendable {
     }
 
     private static func resizeToFill(_ image: UIImage, targetSize: CGSize) -> UIImage {
-        let renderer = UIGraphicsImageRenderer(size: targetSize)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1.0
+
+        let renderer = UIGraphicsImageRenderer(size: targetSize, format: format)
         return renderer.image { _ in
             let imageAspectRatio = image.size.width / image.size.height
             let targetAspectRatio = targetSize.width / targetSize.height

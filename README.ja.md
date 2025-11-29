@@ -146,3 +146,4 @@ func deleteAsset(at path: String) async {
 ## ライセンス
 
 このライブラリはMITライセンスの下で公開されています。詳細は[LICENSE](LICENSE)をご覧ください。
+
